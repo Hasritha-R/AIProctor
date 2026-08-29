@@ -1,0 +1,9 @@
+frontend/node_modules/
+frontend/dist/
+backend/target/
+ai-service/__pycache__/
+ai-service/venv/
+*.log
+.DS_Store
+.idea/
+.env

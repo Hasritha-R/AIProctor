@@ -1,0 +1,73 @@
+version: "3.9"
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: proctai-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE:      ${MYSQL_DATABASE:-proctai_db}
+      MYSQL_USER:          ${MYSQL_USER:-proctai_user}
+      MYSQL_PASSWORD:      ${MYSQL_PASSWORD:-proctai_pass}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD","mysqladmin","ping","-h","localhost","-u","root","-prootpass"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: proctai-ai
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-mock}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-mock}
+    healthcheck:
+      test: ["CMD","curl","-f","http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: proctai-backend
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL:      jdbc:mysql://mysql:3306/${MYSQL_DATABASE:-proctai_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-proctai_user}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-proctai_pass}
+      JWT_SECRET:                 ${JWT_SECRET:-ProctAI_Super_Secret_Key_Min32Chars_ChangeThis}
+      JWT_EXPIRY_MS:              ${JWT_EXPIRY_MS:-86400000}
+      AI_SERVICE_URL:             http://ai-service:8000
+      CORS_ORIGINS:               http://localhost:5173
+    depends_on:
+      mysql:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: proctai-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:

@@ -1,0 +1,40 @@
+
+server:
+  port: 8081
+
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/proctai_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: Hasritha@2006
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+
+  flyway:
+    enabled: false
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+jwt:
+  secret: ProctAI_Super_Secret_Key_Min32Chars_ChangeThis
+  expiration-ms: 86400000
+
+ai:
+  service:
+    base-url: http://localhost:8000
+
+cors:
+  allowed-origins: http://localhost:5173
+
+logging:
+  level:
+    com.proctai: INFO
+    org.springframework.security: WARN
+
